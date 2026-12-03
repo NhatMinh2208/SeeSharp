@@ -1,5 +1,5 @@
 import bpy
-from ....transport.sender import send_to_blazor
+from bl_ext.user_default.see_sharp_link.transport.sender import send_to_blazor
 def handle_delete_path(msg):
     group_id = msg.get("id")
     def run():

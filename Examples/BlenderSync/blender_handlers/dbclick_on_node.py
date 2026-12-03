@@ -1,6 +1,6 @@
 import bpy
 import json
-from ....transport.sender import send_to_blazor
+from bl_ext.user_default.see_sharp_link.transport.sender import send_to_blazor
 
 def handle_dbclick_on_node(msg):
     json_string = msg.get("path")

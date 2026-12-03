@@ -3,6 +3,8 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using SeeSharp.Common;
+using System.IO.Compression;
+using Microsoft.Extensions.Hosting;
 namespace SeeSharp.Blender;
 public class BlenderEventListener {
     private TcpListener? _listener;
@@ -19,9 +21,13 @@ public class BlenderEventListener {
     public bool IsConnected => _connected;
     public string? BlenderIPAddress { get; private set; }
 
-
-    public BlenderEventListener(BlenderEventDispatcher dispatcher) {
+    private string? _projectArchivePath;
+    private string? _projectName;
+    private readonly string _projectRoot;
+    public BlenderEventListener(BlenderEventDispatcher dispatcher, 
+                                IHostEnvironment environment) {
         _dispatcher = dispatcher;
+        _projectRoot = environment.ContentRootPath;
     }
 
     public void RegisterDispatcher(BlenderEventDispatcher dispatcher) {
@@ -30,6 +36,7 @@ public class BlenderEventListener {
 
     public async Task StartAsync() {
         // _listener = new TcpListener(IPAddress.Loopback, 5052);
+        PrepareProjectArchive();
         _listener = new TcpListener(IPAddress.Any, 5052);
         _listener.Start();
         Logger.Log("📡 Listening for Blender events on 5052...");
@@ -59,6 +66,16 @@ public class BlenderEventListener {
 
                 // Handle incoming events without blocking acceptance.
                 _ = HandleClientAsync(client);
+
+                // Send project handlers to Blender.
+                if (!string.IsNullOrEmpty(_projectArchivePath) &&
+                    !string.IsNullOrEmpty(_projectName))
+                {
+                    await SendProjectArchiveAsync(
+                        _projectArchivePath,
+                        _projectName
+                    );
+                }
             }
         }); 
     }
@@ -201,6 +218,117 @@ public class BlenderEventListener {
         {
             _sendLock.Release();
         }
+    }
+
+    public async Task SendProjectArchiveAsync(string zipPath, string projectName)
+    {
+        await _sendLock.WaitAsync();
+
+        try
+        {
+            NetworkStream? stream = _blenderStream;
+
+            if (!_connected || stream == null)
+            {
+                Logger.Warning("⚠ Blender is not connected.");
+                return;
+            }
+
+            var fileInfo = new FileInfo(zipPath);
+
+            if (!fileInfo.Exists)
+            {
+                Logger.Warning($"⚠ Project archive not found: {zipPath}");
+                return;
+            }
+
+            var header = new
+            {
+                command = "receive_project_archive",
+                project = projectName,
+                size = fileInfo.Length
+            };
+
+            byte[] headerBytes = Encoding.UTF8.GetBytes(
+                JsonSerializer.Serialize(header) + "\n"
+            );
+
+            await stream.WriteAsync(headerBytes);
+
+            await using var fileStream = new FileStream(
+                zipPath,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.Read,
+                bufferSize: 64 * 1024,
+                useAsync: true
+            );
+
+            await fileStream.CopyToAsync(stream);
+            await stream.FlushAsync();
+
+            Logger.Log(
+                $"➡ Sent project archive '{projectName}' ({fileInfo.Length} bytes)"
+            );
+        }
+        catch (Exception ex)
+        {
+            Logger.Error("❌ Error sending project archive: " + ex.Message);
+            _connected = false;
+        }
+        finally
+        {
+            _sendLock.Release();
+        }
+    }
+
+    private void PrepareProjectArchive()
+    {
+        _projectName = new DirectoryInfo(_projectRoot).Name;
+
+        string handlersDirectory = Path.Combine(
+            _projectRoot,
+            "blender_handlers"
+        );
+
+        if (!Directory.Exists(handlersDirectory))
+        {
+            Logger.Warning(
+                $"[Blender] No blender_handlers folder found: {handlersDirectory}"
+            );
+            return;
+        }
+
+        _projectArchivePath = Path.Combine(
+            Path.GetTempPath(),
+            $"seesharp_{Guid.NewGuid():N}.zip"
+        );
+
+        using var archive = ZipFile.Open(
+            _projectArchivePath,
+            ZipArchiveMode.Create
+        );
+
+        foreach (string file in Directory.GetFiles(
+            handlersDirectory,
+            "*.py",
+            SearchOption.AllDirectories))
+        {
+            string relativePath = Path.GetRelativePath(
+                _projectRoot,
+                file
+            ).Replace('\\', '/');
+
+            archive.CreateEntryFromFile(
+                file,
+                relativePath,
+                CompressionLevel.Optimal
+            );
+        }
+
+        Logger.Log(
+            $"[Blender] Prepared project archive for '{_projectName}'"
+        );
     }
 
     private static async Task<string?> ReadLineAsync(NetworkStream stream)

@@ -1,9 +1,8 @@
 import pkgutil
 import importlib
-from ...core.dispatcher import Dispatcher
+from ...core.dispatcher import dispatcher
 from . import commands
 
-dispatcher = Dispatcher()
 
 for _, module_name, _ in pkgutil.iter_modules(commands.__path__):
     module = importlib.import_module(f"{commands.__name__}.{module_name}")

@@ -11,6 +11,12 @@ builder.Services.AddSingleton<SeeSharp.Blender.IBlenderEventHandler, SeeSharp.Bl
 builder.Services.AddSingleton<SeeSharp.Blender.IBlenderEventHandler, SeeSharp.Blender.DeletedHandler>();
 builder.Services.AddSingleton<SeeSharp.Blender.IBlenderEventHandler, SeeSharp.Blender.SelectedHandler>();
 builder.Services.AddSingleton<SeeSharp.Blender.IBlenderEventHandler, SeeSharp.Blender.CursorTrackedHandler>();
+builder.Services.AddSingleton<SeeSharp.Blender.IBlenderEventHandler, SeeSharp.Blender.AssetsRequestHandler>();
+builder.Services.AddSingleton<SeeSharp.Blender.IBlenderEventHandler, SeeSharp.Blender.FullSceneRequestHandler>();
+builder.Services.AddSingleton<SeeSharp.Blender.IBlenderArchiveEventHandler>(sp =>
+    new SeeSharp.Blender.SceneUpdateHandler(
+        Environment.GetEnvironmentVariable("SEESHARP_SCENE_DIRS")
+    ));
 
 
 builder.Services.AddSingleton<SeeSharp.Blender.BlenderCommandSender>();

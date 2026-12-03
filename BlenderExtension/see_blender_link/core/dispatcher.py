@@ -24,3 +24,14 @@ class Dispatcher:
                 handler(msg)
             except Exception as e:
                 print(f"[Dispatcher] Error in handler '{cmd}':", e)
+
+    def unregister(self, command: str, handler):
+        handlers = self._handlers.get(command, [])
+
+        if handler in handlers:
+            handlers.remove(handler)
+
+        if not handlers:
+            self._handlers.pop(command, None)
+
+dispatcher = Dispatcher()

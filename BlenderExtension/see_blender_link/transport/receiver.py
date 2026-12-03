@@ -8,10 +8,13 @@ import json
 import bpy
 import os
 import zipfile
+import shutil
+from ..project_loader import project_loader
 
 _receiver_thread = None
 _stop = False
 # _blazor_socket = None
+_project_temp_dir = None
 
 MAX_ARCHIVE_SIZE = 1024 * 1024 * 1024  # 1 GiB
 
@@ -62,6 +65,60 @@ def archive_handler(scene_name: str, zip_path: str):
             return None
     bpy.app.timers.register(run, first_interval=0)
 
+def project_archive_handler(project_name: str, zip_path: str):
+    global _project_temp_dir
+
+    temp_dir = tempfile.mkdtemp(prefix="seesharp_project_")
+
+    try:
+        with zipfile.ZipFile(zip_path, "r") as archive:
+            archive.extractall(temp_dir)
+
+        print(f"[Receiver] Project extracted to: {temp_dir}")
+
+        def run():
+            global _project_temp_dir
+
+            try:
+                # Load the new project's handlers
+                project_loader.load(temp_dir)
+
+                old_temp_dir = _project_temp_dir
+                _project_temp_dir = temp_dir
+
+                # Remove the previous project's files
+                if old_temp_dir and old_temp_dir != temp_dir:
+                    shutil.rmtree(old_temp_dir, ignore_errors=True)
+
+                print(
+                    f"[Receiver] Project '{project_name}' loaded"
+                )
+
+            except Exception as e:
+                print("[Receiver] Project loading failed:", e)
+                shutil.rmtree(temp_dir, ignore_errors=True)
+
+            return None
+
+        bpy.app.timers.register(run, first_interval=0)
+
+    except Exception:
+        shutil.rmtree(temp_dir, ignore_errors=True)
+        raise
+
+def unload_project():
+    global _project_temp_dir
+
+    project_loader.unload()
+
+    if _project_temp_dir:
+        shutil.rmtree(_project_temp_dir, ignore_errors=True)
+        _project_temp_dir = None
+
+    print("[Receiver] Project unloaded and temporary files removed")
+
+    return None
+
 def _handle_connection(conn, receiver):
     # Keep unread bytes here. They may contain the beginning
     # of a ZIP immediately after its JSON header.
@@ -97,25 +154,34 @@ def _handle_connection(conn, receiver):
             print("[Receiver] Invalid JSON header")
             continue
 
-        if msg.get("command") != "receive_archive":
-            # Existing commands follow exactly the old path.
+        command = msg.get("command")
+
+        if command not in ("receive_archive", "receive_project_archive"):
             receiver.handle_message(line.decode("utf-8"))
             continue
 
         # Special case: receive a ZIP as raw bytes.
-        scene = msg.get("scene")
+        is_project = command == "receive_project_archive"
+
+        archive_name = (
+            msg.get("project") if is_project
+            else msg.get("scene")
+        )
+
         size = msg.get("size")
 
-        if not isinstance(scene, str) or not scene:
-            raise ValueError("Invalid scene name")
+        if not isinstance(archive_name, str) or not archive_name:
+            raise ValueError("Invalid archive name")
 
-        if scene in (".", "..") or Path(scene).name != scene:
-            raise ValueError("Invalid scene name")
+        if archive_name in (".", "..") or Path(archive_name).name != archive_name:
+            raise ValueError("Invalid archive name")
 
         if type(size) is not int or not (0 < size <= MAX_ARCHIVE_SIZE):
             raise ValueError("Invalid archive size")
 
-        print(f"[Receiver] Receiving {scene}.zip ({size} bytes)")
+        print(
+            f"[Receiver] Receiving {archive_name}.zip ({size} bytes)"
+        )
 
         # Stream the ZIP to disk rather than storing it all in RAM.
         with tempfile.NamedTemporaryFile(
@@ -159,7 +225,10 @@ def _handle_connection(conn, receiver):
             #     )
             # else:
                 # The handler must finish using the ZIP before returning.
-            archive_handler(scene, zip_path)
+            if is_project:
+                project_archive_handler(archive_name, zip_path)
+            else:
+                archive_handler(archive_name, zip_path)
 
         finally:
             zip_path.unlink(missing_ok=True)
@@ -202,6 +271,10 @@ def _receiver_loop(receiver):
                     sock.close()
                 except Exception:
                     pass
+
+            # Unload project handlers on Blender's main thread
+            if _project_temp_dir is not None:
+                bpy.app.timers.register(unload_project, first_interval=0)
 
             if not _stop:
                 print("[Blender] Reconnecting in 3 seconds...")

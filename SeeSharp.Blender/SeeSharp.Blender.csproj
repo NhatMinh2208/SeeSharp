@@ -8,5 +8,6 @@
 
     <ItemGroup>
         <ProjectReference Include="..\SeeSharp\SeeSharp.csproj" />
+        <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.0" />
     </ItemGroup>
 </Project>

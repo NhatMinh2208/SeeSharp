@@ -1,8 +1,9 @@
 import bpy
 from mathutils import Vector
-from ....utils.helper import get_scene_scale, renderer_to_blender_world
 import json
-from ....transport.sender import send_to_blazor
+from bl_ext.user_default.see_sharp_link.transport.sender import send_to_blazor
+from bl_ext.user_default.see_sharp_link.utils.helper import get_scene_scale, renderer_to_blender_world
+
 def handle_create_path(msg):
     json_string = msg.get("graph")
     user_group_id = msg.get("id")
