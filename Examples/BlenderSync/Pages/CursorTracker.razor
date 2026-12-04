@@ -1,6 +1,6 @@
 @page "/CursorTracker"
 @using SeeSharp.Blender
-@inject SeeSharp.Blender.CursorTrackerClient Client
+@inject SeeSharp.Blender.Handlers.CursorTrackedHandler CursorTrackedHandler 
 @inject SeeSharp.Blender.BlenderCommandSender Commander
 @inject SeeSharp.Blender.BlenderEventListener Listener
 <h3>Blender Live Data</h3>
@@ -31,7 +31,7 @@ else
     private BlenderCursorData? _data;
     protected override void OnInitialized()
     {
-        Client._cursorTracked.OnCursorTracked += data =>
+        CursorTrackedHandler.OnCursorTracked += data =>
         {
             Console.WriteLine("RAW JSON: " + JsonSerializer.Serialize(data));
             _data = data;

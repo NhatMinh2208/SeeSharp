@@ -1,7 +1,7 @@
 using System.IO.Compression;
 using System.Text.Json;
 using SeeSharp.Common;
-namespace SeeSharp.Blender;
+namespace SeeSharp.Blender.Handlers;
 
 public class SceneUpdateHandler : IBlenderArchiveEventHandler
 {
@@ -9,9 +9,10 @@ public class SceneUpdateHandler : IBlenderArchiveEventHandler
 
     public string EventType => "scene_update";
 
-    public SceneUpdateHandler(string sceneRoot)
+    public SceneUpdateHandler()
     {
-        _sceneRoot = sceneRoot;
+         _sceneRoot = Environment.GetEnvironmentVariable("SEESHARP_SCENE_DIRS")?? 
+                throw new InvalidOperationException("Environment variable SEESHARP_SCENE_DIRS is not configured.");
     }
 
     public async Task HandleAsync(JsonElement root, byte[] archive)

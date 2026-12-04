@@ -95,4 +95,20 @@ public static class SceneManifestManager
         await sender.SendCommandAsync(command);
         Logger.Log($"➡ Sent manifest: {Path.GetFileName(manifestPath)}");
     }
+
+    async public static Task SendSceneAsync(BlenderCommandSender sender, string SceneDirectory){
+        if (!File.Exists(Path.Combine(
+                SceneDirectory, "manifest.json")))
+        {
+            Logger.Log($"No manifest file found in {SceneDirectory}. Generate new one.");
+            Generate(Path.Combine(
+                SceneDirectory
+            ));
+        }
+        await SendManifestAsync(sender, 
+            Path.Combine(
+                SceneDirectory,
+                "manifest.json"
+        ));
+    }
 }

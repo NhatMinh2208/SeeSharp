@@ -1,5 +1,7 @@
 @page "/PathViewer"
-@inject SeeSharp.Blender.PathViewerClient Client
+@inject BlenderSync.Handlers.CreatedHandler CreatedHandler
+@inject BlenderSync.Handlers.DeletedHandler DeletedHandler
+@inject BlenderSync.Handlers.SelectedHandler SelectedHandler
 @inject SeeSharp.Blender.BlenderCommandSender Commander
 @inject SeeSharp.Blender.BlenderEventListener Listener
 
@@ -108,14 +110,7 @@
         paths.Clear();
         viewer_roots.Clear();
 
-        await Commander.SendCommandAsync(new
-        {
-            command = "import_scene",
-            scene_name = Path.Combine(
-                LoadedSceneDirectory.Directory.FullName,
-                $"{LoadedSceneDirectory.Name}.json"
-            )
-        });
+        await SceneManifestManager.SendSceneAsync(Commander, LoadedSceneDirectory.Directory.FullName);
     }
 
     async Task Render()
@@ -130,19 +125,19 @@
 
     protected override void OnInitialized()
     {
-        Client._created.OnCreated += obj =>
+        CreatedHandler.OnCreated += obj =>
         {
             paths.Add(obj);
             SelectedId = null;
             InvokeAsync(StateHasChanged);
         };
-        Client._deleted.OnDeleted += obj =>
+        DeletedHandler.OnDeleted += obj =>
         {
             paths.Remove(obj);
             viewer_roots.Remove(obj);
             InvokeAsync(StateHasChanged);
         };
-        Client._selected.OnSelected += obj =>
+        SelectedHandler.OnSelected += obj =>
         {
             SelectedId = obj;
             InvokeAsync(StateHasChanged);

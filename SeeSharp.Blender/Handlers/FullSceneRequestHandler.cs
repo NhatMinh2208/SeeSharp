@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.IO.Compression;
 using SeeSharp.Common;
-namespace SeeSharp.Blender;
+namespace SeeSharp.Blender.Handlers;
 public class FullSceneRequestHandler : IBlenderEventHandler {
     private readonly IServiceProvider _services;
     public string EventType => "request_full_scene";

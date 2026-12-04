@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using SeeSharp.Blender;
 
 ProgressBar.Silent = true;
 
@@ -7,29 +8,11 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorPages();
 builder.Services.AddServerSideBlazor();
 
-builder.Services.AddSingleton<SeeSharp.Blender.IBlenderEventHandler, SeeSharp.Blender.CreatedHandler>();
-builder.Services.AddSingleton<SeeSharp.Blender.IBlenderEventHandler, SeeSharp.Blender.DeletedHandler>();
-builder.Services.AddSingleton<SeeSharp.Blender.IBlenderEventHandler, SeeSharp.Blender.SelectedHandler>();
-builder.Services.AddSingleton<SeeSharp.Blender.IBlenderEventHandler, SeeSharp.Blender.CursorTrackedHandler>();
-builder.Services.AddSingleton<SeeSharp.Blender.IBlenderEventHandler, SeeSharp.Blender.AssetsRequestHandler>();
-builder.Services.AddSingleton<SeeSharp.Blender.IBlenderEventHandler, SeeSharp.Blender.FullSceneRequestHandler>();
-builder.Services.AddSingleton<SeeSharp.Blender.IBlenderArchiveEventHandler>(sp =>
-    new SeeSharp.Blender.SceneUpdateHandler(
-        Environment.GetEnvironmentVariable("SEESHARP_SCENE_DIRS")
-    ));
-
-
-builder.Services.AddSingleton<SeeSharp.Blender.BlenderCommandSender>();
-builder.Services.AddSingleton<SeeSharp.Blender.BlenderEventDispatcher>();
-builder.Services.AddSingleton<SeeSharp.Blender.BlenderEventListener>();
-
-
-builder.Services.AddSingleton<SeeSharp.Blender.PathViewerClient>();
-builder.Services.AddSingleton<SeeSharp.Blender.CursorTrackerClient>();
+builder.Services.AddBlenderSync(typeof(Program).Assembly);
 
 var app = builder.Build();
 
-var eventListener = app.Services.GetRequiredService<SeeSharp.Blender.BlenderEventListener>();
+var eventListener = app.Services.GetRequiredService<BlenderEventListener>();
 _ = eventListener.StartAsync();
 
 if (!app.Environment.IsDevelopment())

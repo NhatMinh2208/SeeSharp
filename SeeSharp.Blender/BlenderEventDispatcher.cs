@@ -24,7 +24,10 @@ public class BlenderEventDispatcher {
     }
 
     public void Register(IBlenderEventHandler handler) {
-        _handlers.Add(handler.EventType, handler);
+        // _handlers.Add(handler.EventType, handler);
+        if (!_handlers.TryAdd(handler.EventType, handler))
+            throw new InvalidOperationException(
+                $"Handler for event '{handler.EventType}' is already registered.");
     }
 
     public void Unregister(IBlenderEventHandler handler) {

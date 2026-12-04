@@ -1,5 +1,6 @@
 using System.Text.Json;
-namespace SeeSharp.Blender;
+using SeeSharp.Blender;
+namespace BlenderSync.Handlers;
 public class DeletedHandler : IBlenderEventHandler {
     public string EventType => "deleted";
     public event Action<string>? OnDeleted;

@@ -1,5 +1,5 @@
 import bpy
-from ....transport.sender import send_to_blazor
+from bl_ext.user_default.see_sharp_link.transport.sender import send_to_blazor
 def handle_select_path(msg):
     obj_id = msg.get("id")
     col_id = f"arrow_group_{obj_id}"

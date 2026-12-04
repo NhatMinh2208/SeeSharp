@@ -1,6 +1,6 @@
 using System.Text.Json;
 using System.IO.Compression;
-namespace SeeSharp.Blender;
+namespace SeeSharp.Blender.Handlers;
 public class AssetsRequestHandler : IBlenderEventHandler {
     private readonly IServiceProvider _services;
     public string EventType => "request_assets";

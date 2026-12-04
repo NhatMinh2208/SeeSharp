@@ -1,5 +1,6 @@
 using System.Text.Json;
-namespace SeeSharp.Blender;
+using SeeSharp.Blender;
+namespace BlenderSync.Handlers;
 public class CreatedHandler : IBlenderEventHandler {
     public string EventType => "created";
 

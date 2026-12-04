@@ -1,5 +1,6 @@
 using System.Text.Json;
-namespace SeeSharp.Blender;
+using SeeSharp.Blender;
+namespace BlenderSync.Handlers;
 public class SelectedHandler : IBlenderEventHandler {
     public string EventType => "selected";
     public event Action<string>? OnSelected;
