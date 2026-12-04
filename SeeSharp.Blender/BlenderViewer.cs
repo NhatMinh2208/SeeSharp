@@ -87,7 +87,7 @@ public static class BlenderViewer
 
         string python = """
             import bpy
-            bpy.context.scene.path_viewer_props.enabled = True
+            bpy.context.scene.listener_props.enabled = True
             bpy.context.scene.cursor_sender_props.sending_enabled = True
             """;
 
@@ -112,7 +112,7 @@ public static class BlenderViewer
 
         string python = """
             import bpy
-            bpy.context.scene.path_viewer_props.enabled = True
+            bpy.context.scene.listener_props.enabled = True
             bpy.context.scene.cursor_sender_props.sending_enabled = True
             """;
 

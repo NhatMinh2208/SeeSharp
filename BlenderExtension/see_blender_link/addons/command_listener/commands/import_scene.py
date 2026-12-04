@@ -56,8 +56,8 @@ def handle_import_scene(msg):
             bpy.ops.wm.save_as_mainfile(filepath=temp_blend_path)
             
             scene = bpy.context.scene
-            if hasattr(scene, "path_viewer_props"):
-                scene.path_viewer_props.enabled = True
+            if hasattr(scene, "listener_props"):
+                scene.listener_props.enabled = True
 
             if hasattr(scene, "cursor_sender_props"):
                 scene.cursor_sender_props.sending_enabled = True
